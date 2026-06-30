@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedCRM · Pipeline</title>
+  <link rel="stylesheet" href="crm-leads.css">
+</head>
+<body>
+
+<!-- Background layers -->
+<canvas id="bg-canvas"></canvas>
+<div id="bg-glow"></div>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <span class="brand-name">MedCRM</span>
+    </div>
+    <nav class="topbar-nav">
+      <span class="nav-item active" data-page="pipeline" onclick="navigateTo('pipeline')">Pipeline</span>
+      <span class="nav-item" data-page="relatorios" onclick="navigateTo('relatorios')">Relatórios</span>
+      <span class="nav-item" data-page="config" onclick="navigateTo('config')">Configurações</span>
+    </nav>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-ghost" id="btnExportTopbar" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exportar CSV
+    </button>
+    <button class="btn btn-primary" id="btnNewLead" onclick="openModal()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Novo lead
+    </button>
+    <div class="topbar-sep"></div>
+    <button class="btn btn-ghost theme-btn" id="themeToggle" onclick="toggleTheme()" title="Alternar tema">
+      <svg id="themeIcon" viewBox="0 0 24 24"></svg>
+    </button>
+    <div class="avatar">RS</div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- ── View: Pipeline ── -->
+  <section class="view active" id="view-pipeline">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Pipeline de Prospecção</h1>
+        <p class="page-sub">Gestão de leads hospitalares</p>
+      </div>
+    </div>
+
+    <div class="metrics" id="metrics"></div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="search" placeholder="Buscar hospital, CNPJ, cidade..." oninput="render()">
+      </div>
+      <select id="filterStage" onchange="render()" style="width:auto;min-width:160px">
+        <option value="">Todos os estágios</option>
+        <option value="1">Contato inicial</option>
+        <option value="2">Proposta enviada</option>
+        <option value="3">Em negociação</option>
+        <option value="4">Fechado</option>
+        <option value="5">Perdido</option>
+      </select>
+      <select id="filterUF" onchange="render()" style="width:auto;min-width:120px">
+        <option value="">Todos os estados</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-bar">
+        <span class="table-count" id="tableCount"></span>
+        <span class="system-tag">localStorage · v1.0</span>
+      </div>
+      <table>
+        <colgroup><col><col><col><col><col><col><col><col></colgroup>
+        <thead>
+          <tr>
+            <th>Hospital / empresa</th>
+            <th>CNPJ</th>
+            <th>UF</th>
+            <th>Município</th>
+            <th>Contato</th>
+            <th>Estágio</th>
+            <th>Follow-up</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── View: Relatórios ── -->
+  <section class="view" id="view-relatorios">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Relatórios</h1>
+        <p class="page-sub">Análise do pipeline</p>
+      </div>
+    </div>
+    <div id="relatorios-content"></div>
+  </section>
+
+  <!-- ── View: Configurações ── -->
+  <section class="view" id="view-config">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Configurações</h1>
+        <p class="page-sub">Preferências e gerenciamento de dados</p>
+      </div>
+    </div>
+
+    <div class="settings-grid">
+
+      <!-- Dados -->
+      <div class="settings-card">
+        <div class="settings-card-title">// dados</div>
+
+        <div class="settings-row">
+          <div class="settings-info">
+            <span class="settings-label">Exportar dados</span>
+            <span class="settings-desc">Baixe todos os leads em formato CSV</span>
+          </div>
+          <button class="btn" onclick="exportCSV()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar CSV
+          </button>
+        </div>
+
+        <div class="settings-sep"></div>
+
+        <div class="settings-row">
+          <div class="settings-info">
+            <span class="settings-label">Importar dados</span>
+            <span class="settings-desc">Adicione leads a partir de um arquivo CSV exportado</span>
+          </div>
+          <button class="btn" onclick="importCSV()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 14 12 9 17 14"/><line x1="12" y1="9" x2="12" y2="21"/></svg>
+            Importar CSV
+          </button>
+        </div>
+
+        <div class="settings-sep"></div>
+
+        <div class="settings-row">
+          <div class="settings-info">
+            <span class="settings-label">Limpar todos os dados</span>
+            <span class="settings-desc" id="storageInfo">—</span>
+          </div>
+          <button class="btn btn-danger" onclick="clearAllData()">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            Limpar tudo
+          </button>
+        </div>
+      </div>
+
+      <!-- Aparência -->
+      <div class="settings-card">
+        <div class="settings-card-title">// aparência</div>
+        <div class="settings-row">
+          <div class="settings-info">
+            <span class="settings-label">Tema da interface</span>
+            <span class="settings-desc">Escolha entre modo escuro e claro</span>
+          </div>
+          <div class="theme-switch">
+            <button class="theme-opt" id="themeDark" onclick="setTheme('dark')">
+              <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              Escuro
+            </button>
+            <button class="theme-opt" id="themeLight" onclick="setTheme('light')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              Claro
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sobre -->
+      <div class="settings-card">
+        <div class="settings-card-title">// sobre</div>
+        <div class="about-row">
+          <span class="about-key">aplicação</span>
+          <span class="about-val">MedCRM · Prospecção Hospitalar</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">versão</span>
+          <span class="about-val">v1.0.0</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">armazenamento</span>
+          <span class="about-val">localStorage (navegador)</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">leads salvos</span>
+          <span class="about-val" id="configLeadCount">0</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">espaço utilizado</span>
+          <span class="about-val" id="configStorageSize">0 KB</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<!-- Modal: cadastro/edição -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Novo lead</h2>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">// identificação</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="f_name">Hospital / empresa *</label>
+          <input id="f_name" placeholder="Ex: Hospital São Lucas">
+        </div>
+        <div class="form-group">
+          <label for="f_cnpj">CNPJ</label>
+          <input id="f_cnpj" placeholder="00.000.000/0000-00" maxlength="18">
+        </div>
+        <div class="form-group">
+          <label for="f_uf">Estado (UF)</label>
+          <select id="f_uf"></select>
+        </div>
+        <div class="form-group">
+          <label for="f_city">Município</label>
+          <input id="f_city" placeholder="Ex: Campinas">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">// contato</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="f_email">E-mail</label>
+          <input id="f_email" type="email" placeholder="contato@hospital.com">
+        </div>
+        <div class="form-group">
+          <label for="f_phone">Telefone</label>
+          <input id="f_phone" placeholder="(00) 00000-0000">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">// prospecção</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="f_stage">Estágio do funil</label>
+          <select id="f_stage">
+            <option value="1">Contato inicial</option>
+            <option value="2">Proposta enviada</option>
+            <option value="3">Em negociação</option>
+            <option value="4">Fechado</option>
+            <option value="5">Perdido</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="f_followup">Próximo follow-up</label>
+          <input id="f_followup" type="date">
+        </div>
+        <div class="form-group full">
+          <label for="f_notes">Notas / observações</label>
+          <textarea id="f_notes" placeholder="Informações relevantes, nome do responsável, histórico..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveLead()">Salvar lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: notas -->
+<div class="overlay" id="notesOverlay" onclick="if(event.target===this)closeNotes()">
+  <div class="notes-modal">
+    <h3 id="notesTitle"></h3>
+    <div class="notes-content" id="notesContent"></div>
+    <div class="notes-close-footer">
+      <button class="btn" onclick="closeNotes()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Custom cursor -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<script src="crm-leads.js"></script>
+</body>
+</html>
